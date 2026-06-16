@@ -1,0 +1,98 @@
+// ── Marv's Ontolog vocabulary, written in Phoenicia ──────────────────────────
+// Container-backed operations (calc/action) declare their FFI; structural
+// rewrites (rw <lhs> ~> <rhs>;) wire the spoken verbs to MarvActionLists.
+//
+// A MarvAction is (UTCTime, CaptionedText, Action, Term):
+//   - UTCTime       when Marv fires the action
+//   - CaptionedText (Ext:wav <bytes>) + (Ext:srt <bytes>) Marv renders
+//   - Action        a container that runs and may have network side effects
+//   - Term          the deferred follow-on, reduced at fire time
+//
+// Paths are absolute so !load resolves regardless of load order.
+
+// Current wall-clock time: (currentTime) -> (UTCTime <iso8601 bytes>), so it
+// drops straight into a MarvAction's first slot with no redundant wrapper.
+// NOTE: rewrite-driven names are lowercase (functions); the engine never
+// rewrites an uppercase head against a variable target — it binds it by
+// identity. UTCTime / Ext:wav / Ext:srt / MarvAction... stay uppercase (data).
+//
+// Spoken captures are wrapped in data-type constructors: (Utf8 "…") for text
+// and (Numeral "60") for numbers. Numeral is the decimal-ASCII text of a number
+// (what speech yields), distinct from Int32 — the 4 raw bytes of a 32-bit int.
+// Marv's time evaluator reads the Numeral digits directly.
+context "/home/emblaisdell/projects/marv/containers/clock/clock.tar" {
+    // Current UTC time, timezone-naive ISO-8601 seconds.
+    calc currentTime : -> UTCTime;
+}
+
+// Danny-voice TTS: text -> WAV bytes / timed SRT cue.
+context "/home/emblaisdell/projects/marv/containers/tts/tts.tar" {
+    // Raw WAV bytes of the spoken text.
+    calc marvSpeechWav : Str -> Ext:wav;
+    // SRT cue timed to the spoken text's duration.
+    calc marvSpeechSrt : Str -> Ext:srt;
+}
+
+// The neutral Action for display-only MarvActions.
+context "/home/emblaisdell/projects/marv/containers/effects/effects.tar" {
+    action noop : ;
+}
+
+// Kasa smart-plug control. plug_set is the actuator: it's handed a raw host
+// (IP) and a Bool and connects directly — no broadcast discovery (~0.1s vs ~5s).
+// Name -> host resolution lives below in deviceHost.
+context "/home/emblaisdell/projects/calcutron/kasa/toggle_plug.tar" {
+    // Set a plug's power by host (IP): (Bool "\x01") ON, (Bool "\x00") OFF.
+    action plug_set : Str Bool;
+}
+
+// ── Convenience ──────────────────────────────────────────────────────────────
+
+// No follow-on actions.
+rw marvStop() ~> Term(MarvActionList(Nil()));
+
+// Speak: one CaptionedText carrying both the WAV and the timed SRT for a text.
+rw marvSpeech(Str($0)) ~> CaptionedText(marvSpeechWav(Str($0)), marvSpeechSrt(Str($0)));
+
+// Bool is a single-byte data type: (Bool "\x00") false, (Bool "\x01") true.
+// True/False name the two byte values so call sites read as booleans. They stay
+// uppercase (data): the Bool($1) pattern in plugSet below matches them against a
+// concrete (Bool ..) shape, which forces the engine to narrow True -> Bool
+// rather than identity-bind it — so they don't need to be lowercase macros.
+rw True() ~> Bool("\x01");
+rw False() ~> Bool("\x00");
+
+// Device registry: alias -> IPString(Utf8(ip)). Baked for now; the long-term
+// plan is a general rewrite that populates these from discovery on load.
+rw deviceHost("CRTTerminal") ~> IPString(Utf8("172.16.34.53"));
+
+// plug_on/plug_off resolve the alias to a host, then actuate. plugSet unwraps
+// the IPString(Utf8(ip)) down to the raw host the container's plug_set expects.
+rw plug_on($0)  ~> plugSet(deviceHost($0), True());
+rw plug_off($0) ~> plugSet(deviceHost($0), False());
+rw plugSet(IPString(Utf8($0)), Bool($1)) ~> plug_set($0, $1);
+
+// ── Verbs ────────────────────────────────────────────────────────────────────
+
+// Wake/shutdown are plain Actions — they just flip the CRT, with no caption and
+// no scheduling, so they reduce straight to an Action that Marv runs via --do.
+rw marvWake() ~> plug_on("CRTTerminal");
+rw marvShutdown() ~> plug_off("CRTTerminal");
+
+// Timer (seconds): confirm now, announce when it elapses.
+rw timerSeconds(Numeral($0)) ~> MarvActionList(Cons(MarvAction(currentTime(), marvSpeech(Str("Timer started")), noop(), marvStop()), Cons(MarvAction(After(currentTime(), Seconds(Numeral($0))), marvSpeech(Str("Timer done")), noop(), marvStop()), Nil())));
+
+// Timer (minutes).
+rw timerMinutes(Numeral($0)) ~> MarvActionList(Cons(MarvAction(currentTime(), marvSpeech(Str("Timer started")), noop(), marvStop()), Cons(MarvAction(After(currentTime(), Minutes(Numeral($0))), marvSpeech(Str("Timer done")), noop(), marvStop()), Nil())));
+
+// Weather (placeholder spoken response).
+rw weather() ~> MarvActionList(Cons(MarvAction(currentTime(), marvSpeech(Str("Weather unavailable")), noop(), marvStop()), Nil()));
+
+// Play (placeholder spoken response).
+rw play(Utf8($0)) ~> MarvActionList(Cons(MarvAction(currentTime(), marvSpeech(Str("Playing")), noop(), marvStop()), Nil()));
+
+// Device power (spoken confirmation; real actuation TBD).
+rw setPower(Utf8($0), Utf8($1)) ~> MarvActionList(Cons(MarvAction(currentTime(), marvSpeech(Str("OK")), noop(), marvStop()), Nil()));
+
+// Device level (spoken confirmation; real actuation TBD).
+rw setLevel(Utf8($0), Numeral($1)) ~> MarvActionList(Cons(MarvAction(currentTime(), marvSpeech(Str("OK")), noop(), marvStop()), Nil()));

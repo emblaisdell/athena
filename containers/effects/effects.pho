@@ -1,0 +1,4 @@
+context "effects.tar" {
+    // Do nothing. The neutral Action for display-only MarvActions.
+    action noop : ;
+}

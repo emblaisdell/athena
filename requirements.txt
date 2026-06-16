@@ -1,0 +1,6 @@
+# Marv voice front-end. Speech-to-text only -- no LLM, no TTS.
+openwakeword     # "hey marvin" wake word (bundles hey_marvin_v0.1.onnx)
+sounddevice      # mic capture via PortAudio
+faster-whisper   # CTranslate2 Whisper STT (base.en, int8)
+python-dotenv    # load .env config
+numpy            # frame math (pulled in by the above, pinned here for clarity)

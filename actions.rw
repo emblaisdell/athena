@@ -1,0 +1,34 @@
+(
+    (
+        (wake)
+        (Cmd (Cons "wake" (Nil)))
+    )
+    (
+        (setPower (utf8 $0) (utf8 $1))
+        (Cmd (Cons "setPower" (Cons (Str $0) (Cons (Str $1) (Nil)))))
+    )
+    (
+        (setLevel (utf8 $0) (int32 $1))
+        (Cmd (Cons "setLevel" (Cons (Str $0) (Cons (Int $1) (Nil)))))
+    )
+    (
+        (timerSeconds (int32 $0))
+        (Cmd (Cons "timerSeconds" (Cons (Int $0) (Nil))))
+    )
+    (
+        (timerMinutes (int32 $0))
+        (Cmd (Cons "timerMinutes" (Cons (Int $0) (Nil))))
+    )
+    (
+        (play (utf8 $0))
+        (Cmd (Cons "play" (Cons (Str $0) (Nil))))
+    )
+    (
+        (weather)
+        (Cmd (Cons "weather" (Nil)))
+    )
+    (
+        (goodnight)
+        (Cmd (Cons "goodnight" (Nil)))
+    )
+)

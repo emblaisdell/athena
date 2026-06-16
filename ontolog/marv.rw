@@ -1,0 +1,102 @@
+(
+    (
+        (marvStop)
+        (Term (MarvActionList (Nil)))
+    )
+    (
+        (marvSpeech (Str $0))
+        (CaptionedText (marvSpeechWav (Str $0)) (marvSpeechSrt (Str $0)))
+    )
+    (
+        (True)
+        (Bool "\x01")
+    )
+    (
+        (False)
+        (Bool "\x00")
+    )
+    (
+        (deviceHost "CRTTerminal")
+        (IPString (Utf8 "172.16.34.53"))
+    )
+    (
+        (plug_on $0)
+        (plugSet (deviceHost $0) (True))
+    )
+    (
+        (plug_off $0)
+        (plugSet (deviceHost $0) (False))
+    )
+    (
+        (plugSet (IPString (Utf8 $0)) (Bool $1))
+        (plug_set $0 $1)
+    )
+    (
+        (marvWake)
+        (plug_on "CRTTerminal")
+    )
+    (
+        (marvShutdown)
+        (plug_off "CRTTerminal")
+    )
+    (
+        (timerSeconds (Numeral $0))
+        (MarvActionList (Cons (MarvAction (currentTime) (marvSpeech (Str "Timer started")) (noop) (marvStop)) (Cons (MarvAction (After (currentTime) (Seconds (Numeral $0))) (marvSpeech (Str "Timer done")) (noop) (marvStop)) (Nil))))
+    )
+    (
+        (timerMinutes (Numeral $0))
+        (MarvActionList (Cons (MarvAction (currentTime) (marvSpeech (Str "Timer started")) (noop) (marvStop)) (Cons (MarvAction (After (currentTime) (Minutes (Numeral $0))) (marvSpeech (Str "Timer done")) (noop) (marvStop)) (Nil))))
+    )
+    (
+        (weather)
+        (MarvActionList (Cons (MarvAction (currentTime) (marvSpeech (Str "Weather unavailable")) (noop) (marvStop)) (Nil)))
+    )
+    (
+        (play (Utf8 $0))
+        (MarvActionList (Cons (MarvAction (currentTime) (marvSpeech (Str "Playing")) (noop) (marvStop)) (Nil)))
+    )
+    (
+        (setPower (Utf8 $0) (Utf8 $1))
+        (MarvActionList (Cons (MarvAction (currentTime) (marvSpeech (Str "OK")) (noop) (marvStop)) (Nil)))
+    )
+    (
+        (setLevel (Utf8 $0) (Numeral $1))
+        (MarvActionList (Cons (MarvAction (currentTime) (marvSpeech (Str "OK")) (noop) (marvStop)) (Nil)))
+    )
+    (
+        (currentTime)
+        (UTCTime (podman_bc_lp32_v0 (!load "file:///home/emblaisdell/projects/marv/containers/clock/clock.tar") (Cons "currentTime" (Nil))))
+    )
+    (
+        (marvSpeechWav (Str $0))
+        (Ext:wav (podman_bc_lp32_v0 (!load "file:///home/emblaisdell/projects/marv/containers/tts/tts.tar") (Cons "marvSpeechWav" (Cons $0 (Nil)))))
+    )
+    (
+        (marvSpeechSrt (Str $0))
+        (Ext:srt (podman_bc_lp32_v0 (!load "file:///home/emblaisdell/projects/marv/containers/tts/tts.tar") (Cons "marvSpeechSrt" (Cons $0 (Nil)))))
+    )
+    (
+        (noop)
+        (Action "podman_bc_lp32_v0" (concat_lp32 (Cons (!load "file:///home/emblaisdell/projects/marv/containers/effects/effects.tar") (Cons "noop" (Nil)))))
+    )
+    (
+        (plug_set $0 $1)
+        (Action "podman_bc_lp32_v0" (concat_lp32 (Cons (!load "file:///home/emblaisdell/projects/calcutron/kasa/toggle_plug.tar") (Cons "plug_set" (Cons $0 (Cons $1 (Nil)))))))
+    )
+    (
+        (Doc (Module "currentTime"))
+        (Str "Current UTC time, timezone-naive ISO-8601 seconds.")
+    )
+    (
+        (Doc (Module "marvSpeechWav"))
+        (Str "Raw WAV bytes of the spoken text.")
+    )
+    (
+        (Doc (Module "marvSpeechSrt"))
+        (Str "SRT cue timed to the spoken text's duration.")
+    )
+    (
+        (Doc (Module "plug_set"))
+        (Str "Set a plug's power by host (IP): (Bool \"\x01\") ON, (Bool \"\x00\") OFF.")
+    )
+)

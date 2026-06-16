@@ -1,0 +1,14 @@
+{
+  "_comment": "Maps printf-style spoken formats to Ontolog code templates. %s captures become (Utf8 \"...\"), %d captures become (Numeral \"...\"). The verbs below (setPower, timerSeconds, ...) are defined in ontolog/marv.pho. 'startup' fires the instant the wake word fires (before the command is recorded); 'shutdown' fires once the command's actions have all completed.",
+
+  "startup": "(marvWake)",
+  "shutdown": "(marvShutdown)",
+
+  "actions": [
+    { "format": "turn the %s %s",            "code": "(setPower %s %s)" },
+    { "format": "set a timer for %d seconds","code": "(timerSeconds %d)" },
+    { "format": "set a timer for %d minutes","code": "(timerMinutes %d)" },
+    { "format": "play %s",                   "code": "(play %s)" },
+    { "format": "what is the weather",       "code": "(weather)" }
+  ]
+}

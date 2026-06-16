@@ -1,0 +1,16 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY _vendor/ ./_vendor/
+RUN pip install --no-cache-dir --no-index --find-links ./_vendor/ ace-py
+
+
+# Copy your calculation module(s)
+COPY . .
+
+# Run one ACE request per container invocation.
+# stdin  → 32-bit big-endian length-prefixed blobs (function name, then args)
+# stdout → 32-bit big-endian length-prefixed blobs (results)
+# stderr → human-readable errors
+ENTRYPOINT ["python", "-m", "ace_py", "clock"]
